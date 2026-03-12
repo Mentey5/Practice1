@@ -1,0 +1,257 @@
+You said
+how mkdir command executed
+
+Gemini said
+When you type mkdir into your terminal, you’re not just making a folder; you’re triggering a precise sequence of events between the shell, the operating system kernel, and the file system.
+
+Here is the "behind-the-scenes" look at how mkdir executes.
+
+1. The Shell Level (User Space)
+Before anything happens on the disk, your shell (like Bash or Zsh) processes the command:
+
+Parsing: The shell identifies mkdir as the executable and the directory name (e.g., new_folder) as the argument.
+
+Path Search: The shell looks through your $PATH environment variable to find the binary file for mkdir (usually located in /usr/bin/mkdir).
+
+Process Creation: The shell uses a fork() system call to create a child process and then execve() to load the mkdir code into that process.
+
+2. The System Call (The Bridge)
+The mkdir utility doesn’t have the permission to write directly to the hardware. Instead, it asks the Linux Kernel for help using a System Call.
+
+The command executes the mkdir() system call.
+
+Context Switch: The CPU switches from "User Mode" to "Kernel Mode." This is a security barrier that ensures only the kernel handles sensitive hardware operations.
+
+3. The Kernel & File System (Inside the Engine)
+This is where the actual "creation" happens. The kernel performs several checks:
+
+Permission Check: It looks at the parent directory's permissions. Do you have write (w) and execute (x) permissions there? If not, it returns Permission denied.
+
+Existence Check: It checks if a file or directory with that name already exists.
+
+Inode Allocation: Every file/folder needs an inode (an index node that stores metadata like size, owner, and timestamps). The kernel finds a free inode on the disk.
+
+Data Block Allocation: It allocates a small amount of disk space to store the directory's contents (which, initially, is just a list of files it contains).
+
+4. Writing to Disk
+The kernel updates the file system structure:
+
+Linkage: It adds an entry to the parent directory’s data block, linking the new name (new_folder) to the new inode number.
+
+The "." and ".." entries: It automatically creates two hidden entries inside the new directory:
+
+. (pointing to itself).
+
+.. (pointing to the parent).
+
+Finalizing: The kernel increments the "link count" of the parent directory.
+
+5. Completion
+Once the disk write is confirmed, the kernel:
+
+Switches the CPU back to User Mode.
+
+The mkdir process exits with a status code of 0 (success).
+
+The shell displays a new prompt, ready for your next command.
+
+Pro Tip: The -p Flag
+When you run mkdir -p a/b/c, the command performs this entire loop recursively, checking for the existence of each parent directory before moving to the next level.
+
+Would you like to see how the ls command interacts with these inodes to display the folder you just created?
+
+You said
+ps command and it flags
+
+Gemini said
+The ps (Process Status) command is your window into the soul of your operating system. It provides a snapshot of the current processes running on your system, including their Process ID (PID), CPU usage, and memory consumption.
+
+Think of it as a static version of the Task Manager. While top or htop update in real-time, ps gives you a single, frozen moment in time.
+
+The Two Faces of ps
+The ps command is famous (and sometimes confusing) because it supports three different types of flag styles:
+
+UNIX options: Preceded by a single dash (e.g., -ef).
+
+BSD options: No dash (e.g., aux).
+
+GNU long options: Preceded by two dashes (e.g., --pid).
+
+Most users stick to either the Standard (UNIX) or Full (BSD) views.
+
+Common Flag Combinations
+1. The "Standard" View (ps -ef)
+This is the most common way to see every process running on the system in a standard list format.
+
+-e: Select every process.
+
+-f: Do full-format listing (adds columns like UID, PPID, and start time).
+
+2. The "Power User" View (ps aux)
+This is the go-to for many system administrators because it provides detailed resource stats.
+
+a: Show processes for all users.
+
+u: Display the user/owner of the process.
+
+x: Show processes not attached to a terminal (background daemons).
+
+Key Columns Decoded
+When you run ps, you’ll see several columns. Here is what the most important ones mean:
+
+Column	Name	Description
+PID	Process ID	The unique identification number for the process.
+TTY	Terminal Type	The terminal the user is logged into.
+STAT	Process State	R (Running), S (Sleeping), Z (Zombie/Defunct).
+TIME	CPU Time	The total amount of CPU time the process has used since starting.
+COMMAND	Command	The executable that started the process.
+Pro Tips for Filtering
+Because ps can output hundreds of lines, it is almost always used with grep to find a specific program:
+
+Find a specific app: ps -ef | grep chrome
+
+Sort by Memory Usage: ps aux --sort=-%mem (The - before %mem sorts it in descending order).
+
+Custom Columns: If you only want the PID and the command, use:
+ps -eo pid,comm
+
+Process States (The "STAT" column)
+Ever wondered what those letters mean?
+
+R: Running or runnable (on run queue).
+
+S: Interruptible sleep (waiting for an event to complete).
+
+D: Uninterruptible sleep (usually waiting for Disk I/O).
+
+Z: Zombie (a process that finished but its parent hasn't acknowledged it yet).
+
+Would you like me to show you how to use the kill command to stop a process once you've found its PID using ps?
+
+You said
+ps command and it flags  on linux
+
+Gemini said
+The ps (Process Status) command is the primary tool for monitoring what is happening on your Linux system at any given microsecond. Think of it as a static snapshot—unlike top or htop, which update live, ps gives you a "freeze-frame" of your system's memory and CPU usage.
+
+1. The Three Styles of Flags
+One reason ps looks confusing is that it supports three different historical syntax styles. You can even mix them, though it's not recommended:
+
+UNIX (Standard) Style: Uses a single dash (e.g., -ef).
+
+BSD Style: Uses no dash (e.g., aux).
+
+GNU Long Style: Uses double dashes (e.g., --pid).
+
+2. Most Common "Power" Flags
+Most Linux users memorize these two specific combinations because they cover 99% of use cases:
+
+ps -ef (The Standard List)
+-e: Select every process running on the system.
+
+-f: Full-format listing (adds columns like UID, PPID, and Start Time).
+
+Use this when you need a clean, readable list of everything running.
+
+ps aux (The Detailed Resource View)
+a: Show processes for all users.
+
+u: Display the user/owner and detailed resource usage (%CPU, %MEM).
+
+x: Include processes not attached to a terminal (background services/daemons).
+
+Use this when you are hunting for a process that is hogging memory or CPU.
+
+3. Reading the Output Columns
+When you run ps aux, you'll see a wall of data. Here is what the critical headers mean:
+
+Column	Name	What it tells you
+USER	User	Which user account owns the process.
+PID	Process ID	The unique number used to interact with the process (e.g., to kill it).
+%CPU	CPU Usage	How much of the processor's power it's currently using.
+%MEM	Memory Usage	The percentage of physical RAM being used.
+STAT	State	The current status (e.g., R for Running, S for Sleeping, Z for Zombie).
+COMMAND	Command	The exact command or path that started the process.
+4. Pro Tips for Filtering
+Because ps often outputs hundreds of lines, it is almost always paired with grep to find exactly what you need.
+
+Find a specific program:
+ps aux | grep python
+
+See a "Process Tree" (who started what):
+ps -ejH (or use the standalone pstree command).
+
+Sort by highest memory usage:
+ps aux --sort=-%mem
+
+Watch a specific PID:
+ps -p 1234 -f
+
+Understanding "Process States" (STAT)
+If you see letters in the STAT column, here is the secret code:
+
+R: Running (Currently doing work).
+
+S: Interruptible Sleep (Waiting for an event, like a keystroke).
+
+D: Uninterruptible Sleep (Waiting for hardware/Disk I/O; you usually can't kill these).
+
+Z: Zombie (A process that is finished but hasn't been cleaned up by its parent).
+
+Would you like me to show you how to combine ps with the kill command to safely shut down a frozen application?
+
+You said
+less command
+
+Gemini said
+The less command is a terminal pager used to view the contents of a text file one screen at a time. It is the "smarter older brother" of the more command.
+
+The name is a classic Unix pun: "Less is more," because less allows you to move backward through a file and doesn't need to read the entire file before starting, making it incredibly fast for massive log files.
+
+1. Why use less instead of cat?
+If you use cat on a file with 10,000 lines, your terminal will scroll uncontrollably until it hits the end. With less:
+
+The file opens in a buffer.
+
+It doesn't clutter your terminal history.
+
+You can search, jump to lines, and navigate freely.
+
+2. Essential Navigation Shortcuts
+Once you have opened a file (e.g., less large_file.txt), you use keyboard shortcuts to move around. You don't need to scroll with your mouse.
+
+Key	Action
+Space / Page Down	Scroll down one full screen.
+b / Page Up	Scroll back one full screen.
+Enter / Down Arrow	Scroll down one line.
+k / Up Arrow	Scroll up one line.
+G (Shift + g)	Jump to the very end of the file.
+g	Jump to the very beginning of the file.
+q	Quit and return to the terminal.
+3. Power Features: Searching & Highlighting
+One of the best reasons to use less is its built-in search engine (which works just like the vi or vim editor).
+
+Search Forward: Type / followed by your keyword (e.g., /error) and hit Enter.
+
+Search Backward: Type ? followed by your keyword.
+
+Next Match: Press n to go to the next occurrence.
+
+Previous Match: Press N (Shift + n) to go back.
+
+4. Useful Flags (Options)
+You can modify how less behaves by adding flags when you launch it:
+
+less -N filename: Displays line numbers next to the text.
+
+less -S filename: Chops long lines instead of wrapping them (great for reading wide CSVs or logs).
+
+less -i filename: Makes searches case-insensitive.
+
+5. The "Live" Mode (+F)
+If you are watching a log file that is currently being written to (like a server log), you can run:
+less +F /var/log/syslog
+
+This puts less into "follow" mode, similar to tail -f. It will scroll automatically as new lines are added. To stop following and go back to normal navigation, press Ctrl + C.
+
+Would you like me to show you how to pipe the output of another command (like grep or ps) into less so you can scroll through the results?
